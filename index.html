@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Sentinel Estimator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#0f1117;--sf:#1a1d27;--sf2:#22263a;--bd:#2e3350;--ac:#0078d4;--ac2:#50e6ff;--gr:#27ae60;--rd:#e74c3c;--am:#d68910;--pu:#7c3aed;--tx:#e8eaf6;--mt:#8892b0;--r:10px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:'Segoe UI',sans-serif;font-size:14px}
+header{background:linear-gradient(135deg,#0078d4,#005a9e);padding:16px 26px;display:flex;align-items:center;gap:12px}
+header .ico{font-size:24px}
+header h1{font-size:17px;font-weight:700}
+header p{font-size:11px;opacity:.8;margin-top:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 14px}
+.tabs{display:flex;gap:4px;margin-bottom:18px;border-bottom:2px solid var(--bd)}
+.tab{padding:8px 16px;border-radius:8px 8px 0 0;cursor:pointer;font-size:13px;font-weight:600;background:var(--sf2);color:var(--mt);border:none;transition:all .2s}
+.tab.on{background:var(--ac);color:#fff}
+.tp{display:none}.tp.on{display:block}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:var(--r);padding:16px;margin-bottom:14px}
+.card h2{font-size:13px;font-weight:700;margin-bottom:12px;color:var(--ac2);display:flex;align-items:center;gap:6px}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 14px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .2s}
+.btn-p{background:var(--ac);color:#fff}.btn-p:hover{background:#005a9e}
+.btn-s{background:var(--sf2);color:var(--tx);border:1px solid var(--bd)}.btn-s:hover{border-color:var(--ac);color:var(--ac2)}
+.btn-g{background:var(--gr);color:#fff}.btn-g:hover{background:#219a52}
+.btn-o{background:var(--am);color:#fff}.btn-o:hover{background:#b7770d}
+.acts{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.dz{border:2px dashed var(--bd);border-radius:var(--r);padding:32px;text-align:center;cursor:pointer;transition:all .2s;background:var(--sf2)}
+.dz:hover,.dz.drag{border-color:var(--ac);background:rgba(0,120,212,.08)}
+.dz .ico2{font-size:40px;margin-bottom:8px}
+#fi{display:none}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:11px;color:var(--mt);font-weight:600;letter-spacing:.3px}
+input[type=number],input[type=text],select{background:var(--sf2);border:1px solid var(--bd);color:var(--tx);padding:6px 9px;border-radius:5px;font-size:13px;width:100%;outline:none;transition:border .2s}
+input[type=checkbox]{accent-color:var(--ac);width:15px;height:15px;flex-shrink:0;cursor:pointer}
+input:focus,select:focus{border-color:var(--ac)}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--sf2);padding:8px 10px;text-align:left;color:var(--mt);font-weight:600;border-bottom:1px solid var(--bd)}
+td{padding:6px 10px;border-bottom:1px solid rgba(46,51,80,.35);vertical-align:middle}
+tr:hover td{background:rgba(255,255,255,.015)}
+.shdr td{background:rgba(0,120,212,.1);color:var(--ac2);font-weight:700;font-size:11px;letter-spacing:.4px;padding:5px 10px}
+.sg{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin-bottom:14px}
+.sc{background:var(--sf2);border-radius:var(--r);padding:13px;text-align:center;border:1px solid var(--bd)}
+.sc .v{font-size:19px;font-weight:800;color:var(--ac2)}
+.sc .l{font-size:10px;color:var(--mt);margin-top:3px;line-height:1.4}
+.sc.hi{border-color:var(--ac)}.sc.hi .v{color:#fff}
+.sc.gr .v{color:#6ee7b7}.sc.am .v{color:#fbbf24}.sc.pu .v{color:#c4b5fd}
+.pb{height:4px;background:rgba(255,255,255,.07);border-radius:2px;overflow:hidden;margin-top:4px}
+.pb .f{height:100%;background:linear-gradient(90deg,var(--ac),var(--ac2));border-radius:2px}
+.badge{display:inline-block;color:#fff;font-size:10px;padding:2px 6px;border-radius:8px;margin-left:4px}
+.pill{display:inline-block;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:600}
+.pill-a{background:rgba(0,120,212,.2);color:var(--ac2)}
+.pill-dl{background:rgba(214,137,16,.2);color:#fbbf24}
+.pill-fr{background:rgba(39,174,96,.18);color:#6ee7b7}
+.pill-e5{background:rgba(124,58,237,.2);color:#c4b5fd}
+.pill-p2{background:rgba(220,120,0,.2);color:#fb923c}
+.tier-best td{background:rgba(0,120,212,.12);font-weight:700}
+.alert{padding:10px 14px;border-radius:6px;font-size:12px;margin-bottom:12px;line-height:1.5}
+.alert-i{background:rgba(0,120,212,.12);border:1px solid rgba(0,120,212,.3)}
+.alert-w{background:rgba(241,196,15,.08);border:1px solid rgba(241,196,15,.3);color:#f1c40f}
+.alert-g{background:rgba(39,174,96,.1);border:1px solid rgba(39,174,96,.28);color:#6ee7b7}
+.alert-p{background:rgba(124,58,237,.1);border:1px solid rgba(124,58,237,.28);color:#c4b5fd}
+
+/* Licensing card */
+.lic-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.lic-opt{border:2px solid var(--bd);border-radius:10px;padding:14px;cursor:pointer;transition:all .2s;position:relative}
+.lic-opt:hover{border-color:var(--ac)}
+.lic-opt.sel{border-color:var(--ac);background:rgba(0,120,212,.1)}
+.lic-opt h3{font-size:13px;font-weight:700;margin-bottom:4px}
+.lic-opt p{font-size:11px;color:var(--mt);line-height:1.5}
+.lic-opt .check{position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:50%;background:var(--ac);display:none;align-items:center;justify-content:center;font-size:11px}
+.lic-opt.sel .check{display:flex}
+.lic-benefit{font-size:11px;margin-top:8px;padding:6px 8px;border-radius:6px;line-height:1.5}
+.ben-p1{background:rgba(0,120,212,.08);color:var(--ac2)}
+.ben-p2{background:rgba(251,146,60,.1);color:#fb923c}
+.ben-e5{background:rgba(124,58,237,.1);color:#c4b5fd}
+.infra-row{display:flex;align-items:center;gap:8px;padding:5px 0;font-size:12px}
+@media(max-width:640px){.g2,.g3,.g4,.lic-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="ico">🛡️</div>
+  <div>
+    <h1>Microsoft Sentinel — Log Volume & Cost Estimator</h1>
+    <p>Firewall · Network · Linux/Syslog · Cloud · M365 · XDR · 12-month retention · License-aware server credits · Infrastructure add-ons</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab on" onclick="sw('upload')">📤 Upload XLSX</button>
+    <button class="tab" onclick="sw('manual')">✏️ Manual Entry</button>
+    <button class="tab" onclick="sw('results')">📊 Results</button>
+    <button class="tab" onclick="sw('config')">⚙️ Config</button>
+  </div>
+
+  <!-- UPLOAD -->
+  <div id="tp-upload" class="tp on">
+    <div class="card">
+      <h2>📥 Download Questionnaire Template</h2>
+      <p style="color:var(--mt);font-size:12px;margin-bottom:10px">Pre-built XLSX with all source types and instructions. Fill it out and upload below.</p>
+      <div class="acts"><button class="btn btn-p" onclick="dlTpl()">⬇️ Download Template XLSX</button></div>
+    </div>
+    <div class="card">
+      <h2>📤 Upload Completed Questionnaire</h2>
+      <div class="dz" id="dz" onclick="document.getElementById('fi').click()" ondragover="onDrag(event,true)" ondragleave="onDrag(event,false)" ondrop="onDrop(event)">
+        <div class="ico2">📊</div>
+        <h3 style="margin-bottom:4px">Drop your XLSX here</h3>
+        <p style="color:var(--mt);font-size:12px">Click to browse · .xlsx / .xls</p>
+      </div>
+      <input type="file" id="fi" accept=".xlsx,.xls" onchange="handleFile(this.files[0])">
+      <div id="upSt" style="margin-top:8px"></div>
+    </div>
+  </div>
+
+  <!-- MANUAL -->
+  <div id="tp-manual" class="tp">
+    <div class="card">
+      <h2>📋 Client Details</h2>
+      <div class="g2" style="margin-bottom:14px">
+        <div class="fg"><label>CLIENT NAME</label><input type="text" id="cName" placeholder="Acme Corp"></div>
+        <div class="fg"><label>ENVIRONMENT PRESET</label>
+          <select id="envPre" onchange="applyPre()">
+            <option value="">— or select a preset —</option>
+            <option value="small">Small (&lt;500 endpoints)</option>
+            <option value="medium">Medium (500–2,000)</option>
+            <option value="large">Large (2,000–10,000)</option>
+            <option value="enterprise">Enterprise (10,000+)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Licensing -->
+      <div class="card" style="background:var(--sf2);margin-bottom:14px">
+        <h2>🔑 Microsoft Licensing</h2>
+        <p style="font-size:12px;color:var(--mt);margin-bottom:12px">Select the client's Microsoft 365 license tier. This determines which Defender for Servers plan applies to all servers, and whether E5 ingestion benefits apply.</p>
+        <div class="lic-grid">
+          <!-- BP -->
+          <div class="lic-opt" id="lic-bp" onclick="selLic('bp')">
+            <div class="check">✓</div>
+            <h3>Business Premium</h3>
+            <p>Microsoft 365 Business Premium</p>
+            <div class="lic-benefit ben-p1">
+              🛡️ <strong>Defender for Servers P1</strong><br>
+              EDR via MDE integration · No 500 MB/day server ingestion credit · No E5 data grant
+            </div>
+          </div>
+          <!-- BP + Defender -->
+          <div class="lic-opt" id="lic-bpd" onclick="selLic('bpd')">
+            <div class="check">✓</div>
+            <h3>Business Premium + Defender Add-on</h3>
+            <p>BP + Microsoft Defender for Business Servers (or Defender for Servers P2)</p>
+            <div class="lic-benefit ben-p2">
+              🛡️ <strong>Defender for Servers P2</strong><br>
+              All P1 features + 500 MB/server/day free Sentinel ingestion · Pooled across all servers · No E5 data grant
+            </div>
+          </div>
+          <!-- E5 -->
+          <div class="lic-opt" id="lic-e5" onclick="selLic('e5')">
+            <div class="check">✓</div>
+            <h3>Microsoft 365 E5 / E5 Security</h3>
+            <p>M365 E5, A5, F5, G5, or E5 Security (Defender Suite)</p>
+            <div class="lic-benefit ben-e5">
+              🛡️ <strong>Defender for Servers P2</strong> + <strong>E5 M365 benefit</strong><br>
+              500 MB/server/day server credit + 5 MB/user/day for M365/Entra logs · Both applied automatically
+            </div>
+          </div>
+        </div>
+
+        <div id="licInputs" style="display:none;margin-top:12px">
+          <div id="licInputsGrid" class="g2">
+            <div class="fg" id="userCountWrap"><label>LICENSED USER COUNT</label><input type="number" id="licUsers" placeholder="e.g. 500" min="0" oninput="updateLicSummary()"></div>
+            <div class="fg" id="serverCountWrap"><label>TOTAL SERVER COUNT (Win + Linux — for Defender for Servers credit)</label><input type="number" id="licServers" placeholder="e.g. 20" min="0" oninput="updateLicSummary()"></div>
+          </div>
+          <div id="licSummary" class="alert" style="margin-top:10px;margin-bottom:0"></div>
+        </div>
+      </div>
+
+      <!-- Infrastructure -->
+      <div class="card" style="background:var(--sf2);margin-bottom:14px">
+        <h2>🏗️ Azure Infrastructure Add-ons</h2>
+        <p style="font-size:11px;color:var(--mt);margin-bottom:10px">
+          Select if the client has no on-premises servers and needs Azure-hosted infrastructure for log collection.
+          <strong style="color:#fbbf24"> Note: No CEF collector or AMA required</strong> — server logs are ingested via Defender for Servers / MDE integration directly.
+        </p>
+        <div class="infra-row"><input type="checkbox" id="infVpnGw" onchange="calcInfra()"><label for="infVpnGw" style="cursor:pointer">Azure VPN Gateway (VpnGw1 SKU) — site-to-site / branch connectivity (~$140/mo)</label></div>
+        <div class="infra-row"><input type="checkbox" id="infLogFwd" onchange="calcInfra()"><label for="infLogFwd" style="cursor:pointer">Azure Log Forwarder VM for Firewall/Network devices (Standard_B2s, Linux) (~$70/mo)</label></div>
+        <div id="infraLine" style="font-size:12px;color:var(--mt);margin-top:6px"></div>
+      </div>
+
+      <!-- Legend -->
+      <div class="alert alert-i" style="margin-bottom:12px;font-size:11px">
+        🟢 <span style="color:#6ee7b7">Free</span> = AzureActivity, OfficeActivity audit logs, Defender Security Alerts/Incidents — always excluded from billable volume &nbsp;·&nbsp;
+        🟡 <span style="color:#fbbf24">Data Lake</span> = 90% of FW/network by default &nbsp;·&nbsp;
+        🔵 <span style="color:var(--ac2)">Analytics</span> = full SIEM rate &nbsp;·&nbsp;
+        🟠 <span style="color:#fb923c">P2 credit</span> = 500 MB/server/day &nbsp;·&nbsp;
+        🟣 <span style="color:#c4b5fd">E5 grant</span> = 5 MB/user/day
+      </div>
+
+      <table>
+        <thead><tr><th>Log Source</th><th>Count / Units</th><th>Collection Level</th><th>Billing</th><th>Est. GB/Day</th></tr></thead>
+        <tbody id="srcTbl"></tbody>
+      </table>
+      <div class="acts">
+        <button class="btn btn-p" onclick="calcManual()">🔄 Calculate Estimate</button>
+        <button class="btn btn-s" onclick="resetManual()">↩️ Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="tp-results" class="tp">
+    <div id="resContent"><div class="alert alert-i">ℹ️ No estimate yet. Upload a file or use Manual Entry.</div></div>
+  </div>
+
+  <!-- CONFIG -->
+  <div id="tp-config" class="tp">
+    <div class="card">
+      <h2>💰 Log Tier Rates (East US PAYG defaults)</h2>
+      <div class="alert alert-w" style="margin-bottom:10px">⚠️ Adjust for your region / EA / CSP agreement. Data Lake default is published rate; enter $0.05 if negotiated.</div>
+      <table>
+        <thead><tr><th>Tier</th><th>Default Rate</th><th>Free Retention</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td><span class="pill pill-a">Analytics</span></td><td>$4.30/GB PAYG</td><td>90 days</td><td>Full SIEM: alerts, analytics, full KQL, workbooks</td></tr>
+          <tr><td><span class="pill pill-dl">Data Lake</span></td><td>$0.15/GB</td><td>30 days</td><td>High-volume FW/network logs. Enter $0.05 below if negotiated.</td></tr>
+          <tr><td><span class="pill pill-fr">Free</span></td><td>$0.00</td><td>90 days</td><td>AzureActivity, OfficeActivity, Defender SecurityAlert/SecurityIncident</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>⚙️ Rate & Adjustment Overrides</h2>
+      <div class="g3">
+        <div class="fg"><label>ANALYTICS RATE OVERRIDE ($/GB)</label><input type="number" id="ovAn" placeholder="4.30" min="0" step="0.01"></div>
+        <div class="fg"><label>DATA LAKE RATE OVERRIDE ($/GB)</label><input type="number" id="ovDl" placeholder="0.15" min="0" step="0.01"></div>
+        <div class="fg"><label>RETENTION RATE BEYOND 90 DAYS ($/GB/mo)</label><input type="number" id="retRate" placeholder="0.10" min="0" step="0.01"></div>
+        <div class="fg"><label>NETWORK/FW DATA LAKE SPLIT (%)</label><input type="number" id="dlSplit" value="90" min="0" max="100" step="5"></div>
+        <div class="fg"><label>VOLUME REDUCTION / FILTERING (%)</label><input type="number" id="volRed" value="15" min="0" max="80" step="5"></div>
+        <div class="fg"><label>MARGIN / MARKUP (%)</label><input type="number" id="markup" value="0" min="0" step="1"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>📋 Sentinel Commitment Tiers (Analytics, East US)</h2>
+      <table id="tierTbl">
+        <thead><tr><th>GB/Day</th><th>Sentinel $/GB</th><th>vs PAYG</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>🏗️ Infrastructure Estimates</h2>
+      <table>
+        <thead><tr><th>Component</th><th>Est. Monthly</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td>Azure VPN Gateway (VpnGw1)</td><td>~$140/mo</td><td>Basic site-to-site / P2S SKU, East US</td></tr>
+          <tr><td>Azure Log Forwarder VM (B2s)</td><td>~$70/mo</td><td>Syslog/network device forwarding — <strong>not a CEF/AMA collector</strong>; forwards FW/network syslog only</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── Globals ───────────────────────────────────────────────────────────────────
+let selLicVal=''; // 'bp' | 'bpd' | 'e5'
+
+// ── Source Definitions ────────────────────────────────────────────────────────
+// GB values are PER UNIT PER DAY — calibrated to real-world Sentinel ingestion measurements
+// Sources: real tenant measurements (~5.5 MB/user/day total M365+MDE), Palo Alto sizing guides,
+//   Charting Cyber 23 GB/day for 200 users small biz, graber.cloud M365 log study
+// free=always free; e5Free=E5 5MB/user benefit; p2Credit=P2 500MB/server credit; basicElig=90% Data Lake
+const SECTIONS=[
+  {label:'🔥 Firewall & Network Devices',sources:[
+    // NGFW: ~0.5–3 GB/device/day (Palo Alto sizing: ~300MB-1GB per device for SMB; high-traffic enterprise 2-5GB)
+    {id:'fw_ngfw',  lbl:'Next-Gen Firewall (Palo Alto / Fortinet / CheckPoint)',unit:'devices', lvls:['Low Traffic (<500Mbps)','Medium Traffic','High Traffic (>1Gbps)'], gb:[0.5,1.5,4],  basicElig:true},
+    // Legacy FW produces less detailed logs
+    {id:'fw_legacy',lbl:'Legacy Firewall / ACL Logs',                          unit:'devices', lvls:['Low','Medium','High'],                         gb:[0.2,0.8,2.5],basicElig:true},
+    // Switches/routers: NetFlow/syslog, ~100-500MB/device/day typical
+    {id:'net_sw',   lbl:'Switches & Routers (NetFlow / Syslog)',               unit:'devices', lvls:['Low Traffic','Medium Traffic','High Traffic'], gb:[0.1,0.4,1.5],basicElig:true},
+    // IDS/IPS: alert-focused, not full PCAP
+    {id:'net_ids',  lbl:'IDS / IPS Sensors',                                  unit:'sensors', lvls:['Alert Only','Standard','Full Metadata'],       gb:[0.2,1,4],    basicElig:true},
+    // Proxy: per-device, SMB proxy handles 200 users — ~0.5-2GB/day
+    {id:'net_proxy',lbl:'Web Proxy / Secure Web Gateway',                     unit:'devices', lvls:['Low','Medium','High'],                         gb:[0.5,1.5,4],  basicElig:true},
+    // VPN: session + auth logs only
+    {id:'net_vpn',  lbl:'VPN Concentrators',                                  unit:'devices', lvls:['Low','Medium','High'],                         gb:[0.1,0.4,1.2],basicElig:true},
+    // DNS: query log per server — varies hugely; ~200MB-1GB/server/day
+    {id:'net_dns',  lbl:'DNS Servers (query logging)',                        unit:'servers', lvls:['Error Only','Standard','Full Query Log'],       gb:[0.05,0.2,1], basicElig:true},
+  ]},
+  {label:'🐧 Linux / Unix (via Defender for Servers — no AMA/CEF required)',sources:[
+    // Server security events via MDE/Defender for Servers integration
+    // Typical: 50-300MB/server/day for common security events set; well within P2 500MB credit
+    {id:'lx_servers',lbl:'Linux Servers — Security Events (via Defender for Servers)',unit:'servers',lvls:['Minimal','Common Security Events','Verbose'],gb:[0.05,0.15,0.4],p2Credit:true},
+    {id:'lx_web',    lbl:'Linux Web / App Servers — Security Events',               unit:'servers',lvls:['Minimal','Standard','Verbose'],            gb:[0.05,0.2,0.5],p2Credit:true},
+    {id:'lx_db',     lbl:'Database Servers — Security Events',                      unit:'servers',lvls:['Minimal','Standard','Full Audit'],          gb:[0.05,0.15,0.4],p2Credit:true},
+  ]},
+  {label:'🪟 Windows (via Defender for Servers — no AMA/CEF required)',sources:[
+    // Windows Security Events: "Common" set ~100-300MB/server/day; well within P2 500MB credit
+    {id:'win_servers',lbl:'Windows Servers — Security Events (via Defender for Servers)',unit:'servers',lvls:['Minimal','Common Security Events','All Security Events'],gb:[0.05,0.2,0.6],p2Credit:true},
+    // DCs generate more auth/Kerberos events — ~200-500MB/DC/day on Common set
+    {id:'win_dc',     lbl:'Windows Domain Controllers — Security Events',            unit:'servers',lvls:['Minimal','Common Security Events','All Security Events'],gb:[0.1,0.35,1],  p2Credit:true},
+  ]},
+  {label:'☁️ Cloud — Azure',sources:[
+    {id:'az_activity',lbl:'Azure Activity Logs',                                       unit:'subscriptions',lvls:['Standard'],gb:[0],free:true},
+    // AuditLogs (directory changes, group mgmt) = FREE per Microsoft billing docs
+    {id:'az_auditlogs',lbl:'Entra ID AuditLogs (directory / group changes)',           unit:'tenants',      lvls:['Free'],gb:[0],free:true},
+    // SigninLogs = BILLABLE. Per-tenant sizing: ~0.3–1.5 GB/day per tenant depending on user count & activity.
+    // Rule of thumb: ~1–3 MB/user/day for interactive sign-ins. Enter number of tenants (not users).
+    // For user-proportional sizing use the M365 Billable section Entra Sign-in row instead.
+    {id:'az_aad',     lbl:'Entra ID SigninLogs — raw (billable, per tenant). Use 1 per tenant.',unit:'tenants',lvls:['Small tenant (<500 users)','Medium tenant (500–2k users)','Large tenant (2k+ users)'],gb:[0.3,0.8,2]},
+    {id:'az_defender',lbl:'Defender for Cloud — Alerts (free) / Raw Events',          unit:'subscriptions',lvls:['Alerts Only (free)','+ Raw Events'],gb:[0,0.5]},
+    {id:'az_nsg',     lbl:'Azure NSG Flow Logs',                                       unit:'NSGs',         lvls:['Sampled','Standard','Full'],gb:[0.3,1,3],basicElig:true},
+    {id:'az_storage', lbl:'Azure Storage / Blob Diagnostics',                          unit:'accounts',     lvls:['Error Only','Standard','Full'],gb:[0.05,0.3,1]},
+  ]},
+  {label:'☁️ Cloud — AWS',sources:[
+    {id:'aws_ct',  lbl:'AWS CloudTrail',       unit:'accounts',lvls:['Management Events','+ Data Events','Full'],gb:[0.1,0.5,2]},
+    {id:'aws_vpc', lbl:'AWS VPC Flow Logs',    unit:'VPCs',    lvls:['Sampled','Standard','Full'],               gb:[0.3,1.5,5],basicElig:true},
+    {id:'aws_gd',  lbl:'Amazon GuardDuty',    unit:'accounts',lvls:['Alerts Only','Standard','Full'],            gb:[0.05,0.2,0.5]},
+    {id:'aws_waf', lbl:'AWS WAF Logs',         unit:'WebACLs', lvls:['Low','Medium','High'],                     gb:[0.1,0.5,2],basicElig:true},
+  ]},
+  {label:'☁️ Cloud — GCP',sources:[
+    {id:'gcp_audit',lbl:'GCP Cloud Audit Logs',unit:'projects',lvls:['Admin Activity','+ Data Access','Full'],gb:[0.1,0.5,2]},
+    {id:'gcp_vpc',  lbl:'GCP VPC Flow Logs',  unit:'projects',lvls:['Sampled','Standard','Full'],              gb:[0.2,1,3],basicElig:true},
+  ]},
+  {label:'📧 Microsoft 365 — Always Free',sources:[
+    {id:'m365_ex',   lbl:'Exchange Online Audit (OfficeActivity)',        unit:'mailboxes',lvls:['Audit (free)'],gb:[0],free:true},
+    {id:'m365_sp',   lbl:'SharePoint / OneDrive Audit (OfficeActivity)',  unit:'users',   lvls:['Audit (free)'],gb:[0],free:true},
+    {id:'m365_teams',lbl:'Microsoft Teams Audit (OfficeActivity)',        unit:'users',   lvls:['Audit (free)'],gb:[0],free:true},
+  ]},
+  {label:'📧 Microsoft 365 — Billable / E5-benefit Sources',sources:[
+    // MDE raw advanced hunting is the dominant cost — ~3–8 MB/endpoint/day (graber.cloud real measurement)
+    // Entra sign-in is already covered in az_aad (per-tenant). Do NOT double-count here.
+    // Purview DLP: alert-adjacent, very low volume
+    {id:'m365_purview',lbl:'Purview / Compliance DLP Events',unit:'users',lvls:['Alerts Only','Standard','Full DLP'],gb:[0.00005,0.0002,0.001]},
+  ]},
+  {label:'🛡️ Microsoft XDR — Alerts Free / Raw Telemetry Billable',sources:[
+    {id:'xdr_alerts',lbl:'Defender XDR Security Alerts & Incidents (SecurityAlert / SecurityIncident)',unit:'tenants',lvls:['Alerts Only (free)'],gb:[0],free:true},
+    // MDE raw advanced hunting: graber.cloud study ~5.5MB/user/day total M365+MDE billable
+    // MDE is biggest share; estimate ~2-4MB/endpoint/day for standard telemetry
+    {id:'xdr_mde',   lbl:'Defender for Endpoint — Raw Advanced Hunting (DeviceEvents etc.)',          unit:'endpoints',lvls:['Alerts Only (free)','Standard Telemetry','Full Telemetry'],gb:[0,0.003,0.008]},
+    // MDO: much smaller — email security events ~0.05-0.2MB/mailbox/day
+    {id:'xdr_mdo',   lbl:'Defender for Office 365 — Raw Events',                                     unit:'mailboxes',lvls:['Alerts Only (free)','Standard','Full'],gb:[0,0.0001,0.0003]},
+    // MDI: per DC, generates identity events — ~50-200MB/DC/day
+    {id:'xdr_mdi',   lbl:'Defender for Identity — Raw Events',                                       unit:'domain ctrls',lvls:['Alerts Only (free)','Standard','Full'],gb:[0,0.05,0.2]},
+    // MDCA: discovery logs (E5 benefit); raw events small
+    {id:'xdr_mdca',  lbl:'Defender for Cloud Apps — Discovery (E5) / Raw Events',                   unit:'users',lvls:['Discovery (E5 benefit)','+ Raw Events'],gb:[0,0.0005],e5Free:true},
+  ]},
+  {label:'🔧 Custom & Other',sources:[
+    {id:'cust_app', lbl:'Custom Application (REST/DCR)',   unit:'sources',   lvls:['Low Volume','Medium','High Volume'],gb:[0.1,0.5,3]},
+    {id:'cust_siem',lbl:'Legacy SIEM / Log Forwarder',     unit:'forwarders',lvls:['Filtered','Standard','Raw Full'],  gb:[1,4,15]},
+    {id:'cust_iot', lbl:'OT / IoT / SCADA Devices',        unit:'devices',   lvls:['Alerts Only','Standard','Full'],   gb:[0.02,0.1,0.5]},
+  ]},
+];
+
+const TIERS=[
+  {gb:100,s:4.30},{gb:200,s:3.80},{gb:300,s:3.46},{gb:400,s:3.19},
+  {gb:500,s:2.96},{gb:1000,s:2.76},{gb:2000,s:2.42},{gb:5000,s:2.13},
+  {gb:10000,s:1.99},{gb:25000,s:1.79},{gb:50000,s:1.62}
+];
+
+const INFRA={vpn:140,fwd:70};
+
+const PRESETS={
+  small:  {fw_ngfw:2,net_sw:5,lx_servers:5,win_servers:10,az_activity:1,m365_signin:200,m365_ex:200,m365_sp:200,m365_teams:200,xdr_alerts:1,xdr_mde:200},
+  medium: {fw_ngfw:4,net_sw:15,net_proxy:1,lx_servers:15,lx_web:8,win_servers:30,win_dc:3,az_activity:2,az_aad:1,m365_signin:800,m365_ex:800,m365_sp:800,m365_teams:800,xdr_alerts:1,xdr_mde:800,xdr_mdo:800,xdr_mdi:3},
+  large:  {fw_ngfw:8,fw_legacy:4,net_sw:30,net_proxy:2,net_vpn:2,net_dns:3,lx_servers:40,lx_web:20,lx_db:15,win_servers:100,win_dc:8,az_activity:4,az_aad:2,az_defender:4,az_nsg:20,m365_signin:3000,m365_ex:3000,m365_sp:3000,m365_teams:3000,xdr_alerts:1,xdr_mde:3000,xdr_mdo:3000,xdr_mdi:8},
+  enterprise:{fw_ngfw:20,fw_legacy:10,net_sw:80,net_ids:10,net_proxy:5,net_vpn:8,net_dns:10,lx_servers:150,lx_web:80,lx_db:50,win_servers:400,win_dc:20,az_activity:12,az_aad:3,az_defender:12,az_nsg:80,az_storage:30,aws_ct:6,aws_vpc:20,aws_gd:6,gcp_audit:8,m365_signin:12000,m365_ex:12000,m365_sp:12000,m365_teams:12000,m365_purview:12000,xdr_alerts:1,xdr_mde:12000,xdr_mdo:12000,xdr_mdi:20,xdr_mdca:12000,cust_app:5,cust_iot:200}
+};
+
+// ── Licensing ─────────────────────────────────────────────────────────────────
+function selLic(v){
+  selLicVal=v;
+  ['bp','bpd','e5'].forEach(x=>document.getElementById('lic-'+x).classList.toggle('sel',x===v));
+  const inp=document.getElementById('licInputs');
+  inp.style.display=v?'block':'none';
+  // show/hide user count only for E5; server count always shown
+  document.getElementById('userCountWrap').style.display=(v==='e5')?'block':'none';
+  updateLicSummary();
+}
+
+function updateLicSummary(){
+  const v=selLicVal;
+  const users=parseFloat(document.getElementById('licUsers')?.value)||0;
+  const servers=parseFloat(document.getElementById('licServers')?.value)||0;
+  const el=document.getElementById('licSummary');
+  if(!v){el.textContent='';return;}
+  let html='',cls='alert-i';
+  if(v==='bp'){
+    html=`🛡️ <strong>Defender for Servers P1</strong> — EDR via MDE integration on all servers. No 500 MB/day ingestion credit. No E5 data grant.`;
+    cls='alert-i';
+  } else if(v==='bpd'){
+    const credit=(servers*0.5).toFixed(1);
+    html=`🛡️ <strong>Defender for Servers P2</strong> — ${servers>0?`<strong>${servers} servers × 500 MB/day = ${credit} GB/day free ingestion credit</strong> (pooled, applied to security event tables).`:'Enter server count above to calculate free ingestion credit.'} No E5 M365 data grant.`;
+    cls='alert-p';
+  } else if(v==='e5'){
+    const srvCredit=(servers*0.5).toFixed(1);
+    const e5Credit=(users*0.005).toFixed(2);
+    html=`🛡️ <strong>Defender for Servers P2</strong> + <strong>E5 M365 benefit</strong><br>
+    ${servers>0?`• Server ingestion credit: <strong>${servers} × 500 MB/day = ${srvCredit} GB/day</strong> (security event tables)`:'• Enter server count for P2 credit calculation.'}<br>
+    ${users>0?`• E5 M365 data grant: <strong>${users} users × 5 MB/day = ${e5Credit} GB/day</strong> (Entra sign-in logs, MDCA discovery)`:'• Enter user count for E5 benefit calculation.'}`;
+    cls='alert-p';
+  }
+  el.className=`alert ${cls}`;
+  el.innerHTML=html;
+}
+
+// ── Config helpers ────────────────────────────────────────────────────────────
+function getAnRate(){return parseFloat(document.getElementById('ovAn')?.value)||4.30}
+function getDlRate(){return parseFloat(document.getElementById('ovDl')?.value)||0.15}
+function getRetRate(){return parseFloat(document.getElementById('retRate')?.value)||0.10}
+function getDlSplit(){return (parseFloat(document.getElementById('dlSplit')?.value)||90)/100}
+function getVolRed(){return (parseFloat(document.getElementById('volRed')?.value)||15)/100}
+function getMarkup(){return (parseFloat(document.getElementById('markup')?.value)||0)/100}
+
+// ── Infrastructure ────────────────────────────────────────────────────────────
+function calcInfra(){
+  const vpn=document.getElementById('infVpnGw').checked;
+  const fwd=document.getElementById('infLogFwd').checked;
+  const mo=(vpn?INFRA.vpn:0)+(fwd?INFRA.fwd:0);
+  const el=document.getElementById('infraLine');
+  el.textContent=mo>0?`Estimated infrastructure add-on: ~$${mo}/mo (~$${mo*12}/yr)`:'No infrastructure add-ons selected.';
+  el.style.color=mo>0?'#fbbf24':'var(--mt)';
+}
+
+// ── Build table ───────────────────────────────────────────────────────────────
+function allSrc(){return SECTIONS.flatMap(s=>s.sources)}
+
+function buildTable(){
+  const tb=document.getElementById('srcTbl'); tb.innerHTML='';
+  SECTIONS.forEach(sec=>{
+    const hr=tb.insertRow(); hr.className='shdr';
+    hr.innerHTML=`<td colspan="5">${sec.label}</td>`;
+    sec.sources.forEach(s=>{
+      const tr=tb.insertRow();
+      let pill;
+      if(s.free) pill=`<span class="pill pill-fr">Free</span>`;
+      else if(s.p2Credit) pill=`<span class="pill pill-p2">Analytics + P2 credit</span>`;
+      else if(s.e5Free) pill=`<span class="pill pill-e5">Analytics + E5 grant</span>`;
+      else if(s.basicElig) pill=`<span class="pill pill-dl">90% Data Lake</span>`;
+      else pill=`<span class="pill pill-a">Analytics</span>`;
+      const lvls=s.lvls.map((v,i)=>`<option value="${i}">${v}</option>`).join('');
+      tr.innerHTML=`
+        <td><strong>${s.lbl}</strong><br><span style="color:var(--mt);font-size:10px">${s.unit}</span></td>
+        <td>${s.free?'<span style="color:#6ee7b7;font-size:11px">Always Free</span>':`<input type="number" id="c_${s.id}" min="0" placeholder="0" style="width:72px" oninput="autoRow('${s.id}')">`}</td>
+        <td>${s.free?`<span style="color:var(--mt);font-size:11px">${s.lvls[0]}</span>`:`<select id="l_${s.id}" onchange="autoRow('${s.id}')">${lvls}</select>`}</td>
+        <td>${pill}</td>
+        <td id="gb_${s.id}" style="color:${s.free?'#6ee7b7':'var(--ac2)'};font-weight:600">${s.free?'Free':'—'}</td>`;
+    });
+  });
+}
+
+function autoRow(id){
+  const s=allSrc().find(x=>x.id===id); if(!s||s.free)return;
+  const cnt=parseFloat(document.getElementById('c_'+id)?.value)||0;
+  const lvl=parseInt(document.getElementById('l_'+id)?.value)||0;
+  const gb=cnt*(s.gb[lvl]||0);
+  document.getElementById('gb_'+id).textContent=gb>0?gb.toFixed(2)+' GB':'—';
+}
+
+function applyPre(){
+  const p=document.getElementById('envPre').value; if(!p)return;
+  const d=PRESETS[p];
+  allSrc().forEach(s=>{
+    const el=document.getElementById('c_'+s.id);
+    if(el&&!s.free){el.value=d[s.id]||0; autoRow(s.id);}
+  });
+}
+
+function resetManual(){
+  selLic('');
+  document.getElementById('envPre').value='';
+  document.getElementById('cName').value='';
+  document.getElementById('licUsers').value='';
+  document.getElementById('licServers').value='';
+  allSrc().forEach(s=>{
+    const el=document.getElementById('c_'+s.id);
+    if(el&&!s.free){el.value=''; document.getElementById('gb_'+s.id).textContent='—';}
+  });
+}
+
+// ── Calculation ───────────────────────────────────────────────────────────────
+function buildRows(){
+  const lic=selLicVal;
+  const isP2=lic==='bpd'||lic==='e5';
+  const isE5=lic==='e5';
+  const users=parseFloat(document.getElementById('licUsers')?.value)||0;
+  const servers=parseFloat(document.getElementById('licServers')?.value)||0;
+  const red=getVolRed();
+
+  // P2 credit: 500MB/server/day = 0.5 GB/server/day total pool
+  const p2PoolGbDay=isP2?(servers*0.5):0;
+  // E5 grant: 5MB/user/day = 0.005 GB/user/day
+  const e5GrantGbDay=isE5?(users*0.005):0;
+
+  const rows=[];
+  allSrc().forEach(s=>{
+    if(s.free)return;
+    const cnt=parseFloat(document.getElementById('c_'+s.id)?.value)||0;
+    const lvl=parseInt(document.getElementById('l_'+s.id)?.value)||0;
+    const rawGb=cnt*(s.gb[lvl]||0);
+    if(rawGb<=0)return;
+    const dlSplitFrac=s.basicElig?getDlSplit():0;
+    const anSplitFrac=1-dlSplitFrac;
+    rows.push({
+      label:s.lbl, cnt, level:s.lvls[lvl], rawGb,
+      dlSplit:dlSplitFrac, anSplit:anSplitFrac,
+      p2Credit:!!s.p2Credit, e5Free:!!s.e5Free, basicElig:!!s.basicElig
+    });
+  });
+
+  // Compute credits (only on applicable rows, after reduction)
+  // P2 credit pool applied to p2Credit rows (analytics portion only)
+  let p2PoolRemaining=p2PoolGbDay*(1-red);
+  let e5PoolRemaining=e5GrantGbDay*(1-red);
+
+  rows.forEach(r=>{
+    const eff=r.rawGb*(1-red);
+    const anEff=eff*r.anSplit;
+    r.effGb=eff;
+    r.p2Applied=0;
+    r.e5Applied=0;
+    if(r.p2Credit&&p2PoolRemaining>0){
+      const applied=Math.min(anEff,p2PoolRemaining);
+      r.p2Applied=applied;
+      p2PoolRemaining-=applied;
+    }
+    if(r.e5Free&&e5PoolRemaining>0){
+      const applied=Math.min(anEff,e5PoolRemaining);
+      r.e5Applied=applied;
+      e5PoolRemaining-=applied;
+    }
+  });
+
+  return rows;
+}
+
+function calcCost(rows){
+  const anR=getAnRate(),dlR=getDlRate(),retR=getRetRate(),mkp=getMarkup();
+  const totRawBillable=rows.reduce((a,r)=>a+r.rawGb,0);
+  const totEff=rows.reduce((a,r)=>a+r.effGb,0);
+  const anGbGross=rows.reduce((a,r)=>a+r.effGb*r.anSplit,0);
+  const dlGb=rows.reduce((a,r)=>a+r.effGb*r.dlSplit,0);
+  const totP2=rows.reduce((a,r)=>a+r.p2Applied,0);
+  const totE5=rows.reduce((a,r)=>a+r.e5Applied,0);
+  const anGbNet=Math.max(0,anGbGross-totP2-totE5);
+  // Monthly ingestion
+  const anCostMo=anGbNet*30*anR*(1+mkp);
+  const dlCostMo=dlGb*30*dlR*(1+mkp);
+  const ingMo=anCostMo+dlCostMo;
+  // 12-month retention (9 months billed after 90-day free window)
+  const anRetCost=anGbNet*30*retR*9*(1+mkp);
+  const dlRetCostMo=dlGb*30*0.02/6; // 6:1 compression, $0.02/GB/mo
+  const dlRetCost=dlRetCostMo*9*(1+mkp);
+  // Infrastructure
+  const vpn=document.getElementById('infVpnGw').checked;
+  const fwd=document.getElementById('infLogFwd').checked;
+  const infraMo=(vpn?INFRA.vpn:0)+(fwd?INFRA.fwd:0);
+  const infraYr=infraMo*12;
+  // Totals
+  const totMo=ingMo+infraMo+(anRetCost+dlRetCost)/12;
+  const totYr=ingMo*12+anRetCost+dlRetCost+infraYr;
+  // Best tier
+  const eligible=TIERS.filter(t=>t.gb>=anGbNet);
+  const bestTier=eligible.length?eligible[0]:TIERS[TIERS.length-1];
+  return{totRawBillable,totEff,anGbGross,dlGb,anGbNet,totP2,totE5,anCostMo,dlCostMo,ingMo,anRetCost,dlRetCost,infraMo,infraYr,totMo,totYr,anR,dlR,retR,bestTier,mkp,vpn,fwd};
+}
+
+function calcManual(){
+  const rows=buildRows();
+  if(!rows.length){alert('Enter at least one source with count > 0.');return;}
+  const client=document.getElementById('cName').value||'Client';
+  render(client,rows);
+  sw('results');
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function render(client,rows){
+  const p=calcCost(rows);
+  const fmt=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0});
+  const fmtD=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
+  const lic=selLicVal;
+  const licLabel={'bp':'Business Premium (Defender P1)','bpd':'Business Premium + Defender Add-on (P2)','e5':'M365 E5 / E5 Security (P2 + E5 benefit)'}[lic]||'Not specified';
+
+  // Source rows
+  let srcHtml='', lastSec='';
+  rows.forEach(r=>{
+    const sec=SECTIONS.find(s=>s.sources.find(x=>x.lbl===r.label));
+    if(sec&&sec.label!==lastSec){
+      srcHtml+=`<tr class="shdr"><td colspan="6">${sec.label}</td></tr>`;
+      lastSec=sec.label;
+    }
+    const pct=p.totRawBillable>0?(r.rawGb/p.totRawBillable*100).toFixed(1):'0';
+    const cost=(r.effGb*r.anSplit-r.p2Applied-r.e5Applied)*30*p.anR+(r.effGb*r.dlSplit)*30*p.dlR;
+    const costNet=Math.max(0,cost);
+    let pill;
+    if(r.basicElig) pill=`<span class="pill pill-dl">Data Lake</span>`;
+    else if(r.p2Credit) pill=`<span class="pill pill-p2">Analytics+P2</span>`;
+    else if(r.e5Free) pill=`<span class="pill pill-e5">Analytics+E5</span>`;
+    else pill=`<span class="pill pill-a">Analytics</span>`;
+    const credits=[];
+    if(r.p2Applied>0) credits.push(`<span style="color:#fb923c;font-size:10px">−${r.p2Applied.toFixed(2)} GB P2 credit</span>`);
+    if(r.e5Applied>0) credits.push(`<span style="color:#c4b5fd;font-size:10px">−${r.e5Applied.toFixed(2)} GB E5 grant</span>`);
+    srcHtml+=`<tr>
+      <td>${r.label}${credits.length?'<br>'+credits.join(' '):''}}</td>
+      <td style="color:var(--mt)">${r.level}</td>
+      <td>${r.rawGb.toFixed(2)} GB</td>
+      <td><div style="display:flex;align-items:center;gap:5px"><div class="pb" style="width:80px"><div class="f" style="width:${pct}%"></div></div><span style="color:var(--mt);font-size:10px">${pct}%</span></div></td>
+      <td>${pill}</td>
+      <td style="color:var(--ac2);font-weight:700">${fmt(costNet)}/mo</td>
+    </tr>`;
+  });
+
+  // Tier rows
+  const tierHtml=TIERS.map(t=>{
+    const cost=(p.anGbNet*30*t.s)+(p.dlGb*30*p.dlR);
+    const yr12=cost*12+p.anRetCost+p.dlRetCost+p.infraYr;
+    const best=t.gb===p.bestTier.gb;
+    return`<tr class="${best?'tier-best':''}">
+      <td>${t.gb.toLocaleString()} GB/day${best?'<span class="badge">✓ Best fit</span>':''}</td>
+      <td>$${t.s}/GB</td><td>${p.anGbNet.toFixed(1)}</td><td>${p.dlGb.toFixed(1)}</td>
+      <td>${fmt(cost)}/mo</td><td>${fmt(yr12)}</td>
+    </tr>`;
+  }).join('');
+
+  // Credit summary block
+  let creditHtml='';
+  if(p.totP2>0||p.totE5>0){
+    creditHtml=`<div class="alert alert-p" style="margin-bottom:14px">
+      <strong>📉 License Benefits Applied:</strong><br>
+      ${p.totP2>0?`🟠 Defender for Servers P2 credit: <strong>${p.totP2.toFixed(2)} GB/day</strong> free (~${fmt(p.totP2*30*p.anR)}/mo value) — pooled 500 MB/server/day on security event tables<br>`:''}
+      ${p.totE5>0?`🟣 E5 M365 data grant: <strong>${p.totE5.toFixed(2)} GB/day</strong> free (~${fmt(p.totE5*30*p.anR)}/mo value) — 5 MB/user/day for Entra sign-in / MDCA discovery<br>`:''}
+      Net billable Analytics GB/day after credits: <strong>${p.anGbNet.toFixed(2)} GB/day</strong>
+    </div>`;
+  }
+
+  document.getElementById('resContent').innerHTML=`
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+      <div>
+        <h2 style="font-size:16px">${client} — Sentinel Ingestion Estimate</h2>
+        <p style="color:var(--mt);font-size:11px">Generated ${new Date().toLocaleDateString('en-US',{year:'numeric',month:'long',day:'numeric'})} · License: ${licLabel} · 12-month retention</p>
+      </div>
+      <div class="acts">
+        <button class="btn btn-g" onclick="exportXLSX()">⬇️ Export XLSX Report</button>
+        <button class="btn btn-o" onclick="exportCSV()">⬇️ CSV</button>
+      </div>
+    </div>
+
+    ${creditHtml}
+
+    <div class="sg">
+      <div class="sc"><div class="v">${p.totRawBillable.toFixed(1)}</div><div class="l">Raw Billable GB/Day<br><span style="font-size:9px">(free sources excluded)</span></div></div>
+      <div class="sc"><div class="v">${p.totEff.toFixed(1)}</div><div class="l">Effective GB/Day<br><span style="font-size:9px">(−${(getVolRed()*100).toFixed(0)}% filtering)</span></div></div>
+      <div class="sc am"><div class="v">${p.dlGb.toFixed(1)}</div><div class="l">Data Lake GB/Day</div></div>
+      <div class="sc gr"><div class="v">${p.anGbNet.toFixed(1)}</div><div class="l">Net Analytics GB/Day<br><span style="font-size:9px">(after P2/E5 credits)</span></div></div>
+      <div class="sc"><div class="v">${fmt(p.ingMo)}</div><div class="l">Ingestion Cost/Month</div></div>
+      <div class="sc"><div class="v">${fmt((p.anRetCost+p.dlRetCost)/12)}</div><div class="l">Avg Retention/Month<br><span style="font-size:9px">(mo 4–12)</span></div></div>
+      <div class="sc hi"><div class="v">${fmt(p.totMo)}</div><div class="l">Total Blended/Month</div></div>
+      <div class="sc hi"><div class="v">${fmt(p.totYr)}</div><div class="l">Total 12-Month Cost</div></div>
+    </div>
+
+    <div class="card">
+      <h2>📦 Billable Source Breakdown <span style="font-weight:400;color:var(--mt);font-size:10px">(free sources excluded — AzureActivity, OfficeActivity, Defender Alerts/Incidents)</span></h2>
+      <table>
+        <thead><tr><th>Source</th><th>Level</th><th>Raw GB/Day</th><th>% of Total</th><th>Tier</th><th>Est. Monthly</th></tr></thead>
+        <tbody>${srcHtml}</tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>💰 Commitment Tier Comparison — 12-Month Total</h2>
+      <div class="alert alert-i" style="font-size:11px;margin-bottom:8px">12-month total = ingestion (12 mo) + retention beyond 90 days (9 mo at $${p.retR.toFixed(2)}/GB/mo)${p.infraYr>0?' + infrastructure':''}.
+      P2/E5 credits already deducted from Analytics GB/Day used for tier selection.</div>
+      <table>
+        <thead><tr><th>Tier</th><th>Rate</th><th>Net Analytics GB/Day</th><th>Data Lake GB/Day</th><th>Monthly Ingestion</th><th>12-Month Total</th></tr></thead>
+        <tbody>${tierHtml}</tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>📅 12-Month Cost Breakdown</h2>
+      <table>
+        <thead><tr><th>Component</th><th>Volume</th><th>Rate</th><th>Monthly</th><th>Annual / Total</th></tr></thead>
+        <tbody>
+          <tr><td>Analytics Logs Ingestion</td><td>${p.anGbNet.toFixed(2)} GB/day (net)</td><td>$${p.anR.toFixed(2)}/GB</td><td>${fmt(p.anCostMo)}</td><td>${fmt(p.anCostMo*12)}</td></tr>
+          <tr><td>Data Lake Ingestion</td><td>${p.dlGb.toFixed(2)} GB/day</td><td>$${p.dlR.toFixed(2)}/GB</td><td>${fmt(p.dlCostMo)}</td><td>${fmt(p.dlCostMo*12)}</td></tr>
+          <tr><td>Analytics Retention (mo 4–12)</td><td>${(p.anGbNet*30).toFixed(0)} GB/mo</td><td>$${p.retR.toFixed(2)}/GB/mo</td><td>~${fmt(p.anRetCost/12)}</td><td>${fmt(p.anRetCost)}</td></tr>
+          <tr><td>Data Lake Long-Term Retention (mo 4–12)</td><td>${(p.dlGb*30).toFixed(0)} GB/mo (6:1 compression)</td><td>~$0.02/GB/mo</td><td>~${fmt(p.dlRetCost/12)}</td><td>${fmt(p.dlRetCost)}</td></tr>
+          ${p.vpn?`<tr><td>Azure VPN Gateway</td><td>1 gateway</td><td>~$${INFRA.vpn}/mo</td><td>${fmt(INFRA.vpn)}</td><td>${fmt(INFRA.vpn*12)}</td></tr>`:''}
+          ${p.fwd?`<tr><td>Azure Log Forwarder VM (B2s)</td><td>1 VM</td><td>~$${INFRA.fwd}/mo</td><td>${fmt(INFRA.fwd)}</td><td>${fmt(INFRA.fwd*12)}</td></tr>`:''}
+          <tr style="font-weight:700;border-top:2px solid var(--bd)"><td>TOTAL</td><td>—</td><td>—</td><td>${fmt(p.totMo)}</td><td>${fmt(p.totYr)}</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card" style="font-size:11px;color:var(--mt)">
+      <strong style="color:var(--tx)">Assumptions & Disclaimers:</strong>
+      Free sources excluded from billable volume: AzureActivity, OfficeActivity (Exchange/SharePoint/Teams audit), Defender XDR SecurityAlert/SecurityIncident.
+      Server logs ingested via Defender for Servers / MDE integration — no AMA or CEF collector required.
+      ${p.totP2>0?`Defender for Servers P2 500 MB/server/day credit applied to security event tables (Windows/Linux security events via Defender for Servers). `:''}
+      ${p.totE5>0?`E5 5 MB/user/day grant applied to Entra ID sign-in logs and MDCA discovery. `:''}
+      ${(getVolRed()*100).toFixed(0)}% volume reduction applied for filtering/de-duplication.
+      12-month retention: 90 days free, months 4–12 billed at $${p.retR.toFixed(2)}/GB/mo analytics; ~$0.02/GB/mo data lake (6:1 compressed).
+      East US list prices — adjust for region/EA/CSP in Config tab.
+    </div>`;
+
+  window._res={client,rows,p,licLabel};
+}
+
+// ── XLSX Upload ───────────────────────────────────────────────────────────────
+function handleFile(file){
+  if(!file)return;
+  const st=document.getElementById('upSt');
+  st.innerHTML='<span style="color:var(--mt)">⏳ Reading…</span>';
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try{
+      const wb=XLSX.read(e.target.result,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]];
+      const data=XLSX.utils.sheet_to_json(ws,{defval:''});
+      processXlsx(data,file.name);
+      st.innerHTML=`<span style="color:var(--gr)">✅ Loaded ${data.length} rows from "${file.name}"</span>`;
+    }catch(err){st.innerHTML=`<span style="color:var(--rd)">❌ ${err.message}</span>`;}
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function processXlsx(data,fname){
+  const client=data[0]?.['Client']||fname.replace(/\.[^.]+$/,'');
+  sw('manual');
+  const licMap={'bp':'bp','business premium':'bp','bpd':'bpd','defender add':'bpd','e5':'e5','e5 security':'e5','defender suite':'e5'};
+  const licRaw=(data[0]?.['License']||'').toLowerCase();
+  const licKey=Object.keys(licMap).find(k=>licRaw.includes(k));
+  if(licKey) selLic(licMap[licKey]);
+  const users=parseFloat(data[0]?.['Users']||0), servers=parseFloat(data[0]?.['Servers']||0);
+  if(users&&document.getElementById('licUsers')) document.getElementById('licUsers').value=users;
+  if(servers&&document.getElementById('licServers')) document.getElementById('licServers').value=servers;
+  updateLicSummary();
+  data.forEach(row=>{
+    const sid=matchSrc(row['Source']||row['Log Source']||'');
+    if(!sid)return;
+    const s=allSrc().find(x=>x.id===sid);
+    if(!s||s.free)return;
+    const cnt=parseFloat(row['Count']||row['Units']||0);
+    const lvl=matchLvl(sid,row['Level']||row['Collection Level']||'');
+    const ce=document.getElementById('c_'+sid),le=document.getElementById('l_'+sid);
+    if(ce)ce.value=cnt; if(le&&!s.free)le.value=lvl;
+    autoRow(sid);
+  });
+  document.getElementById('cName').value=client;
+  calcManual();
+}
+
+function matchSrc(lbl){
+  const l=lbl.toLowerCase();
+  if(l.includes('ngfw')||l.includes('next-gen')||l.includes('palo')||l.includes('fortinet')||l.includes('checkpoint'))return'fw_ngfw';
+  if(l.includes('legacy firewall')||l.includes('acl'))return'fw_legacy';
+  if(l.includes('switch')||l.includes('router')||l.includes('netflow'))return'net_sw';
+  if(l.includes('ids')||l.includes('ips'))return'net_ids';
+  if(l.includes('proxy')||l.includes('web gateway')||l.includes('zscaler'))return'net_proxy';
+  if(l.includes('vpn conc'))return'net_vpn';
+  if(l.includes('dns'))return'net_dns';
+  if(l.includes('linux')||l.includes('unix')||(l.includes('syslog')&&!l.includes('windows')))return'lx_servers';
+  if(l.includes('web server')||l.includes('app server'))return'lx_web';
+  if(l.includes('database')||l.includes('mysql')||l.includes('postgres'))return'lx_db';
+  if(l.includes('windows server')&&!l.includes('domain'))return'win_servers';
+  if(l.includes('domain controller')||l.includes('win_dc'))return'win_dc';
+  if(l.includes('azure activity'))return'az_activity';
+  if(l.includes('auditlogs')||l.includes('audit log')&&l.includes('entra'))return'az_auditlogs';
+  if(l.includes('entra id sign')||l.includes('signinlogs')||(l.includes('sign-in')&&l.includes('entra')))return'az_aad';
+  if(l.includes('defender for cloud')&&!l.includes('apps'))return'az_defender';
+  if(l.includes('nsg'))return'az_nsg';
+  if(l.includes('azure storage')||l.includes('blob'))return'az_storage';
+  if(l.includes('cloudtrail'))return'aws_ct';
+  if(l.includes('vpc flow')||l.includes('aws vpc'))return'aws_vpc';
+  if(l.includes('guardduty'))return'aws_gd';
+  if(l.includes('aws waf'))return'aws_waf';
+  if(l.includes('gcp audit'))return'gcp_audit';
+  if(l.includes('gcp vpc'))return'gcp_vpc';
+  if(l.includes('exchange')||l.includes('officeactivity'))return'm365_ex';
+  if(l.includes('sharepoint')||l.includes('onedrive'))return'm365_sp';
+  if(l.includes('teams'))return'm365_teams';
+  if(l.includes('sign-in')||l.includes('signin')||(l.includes('entra')&&!l.includes('sign')))return'm365_signin';
+  if(l.includes('purview')||l.includes('compliance'))return'm365_purview';
+  if(l.includes('xdr alert')||l.includes('securityalert')||l.includes('securityincident'))return'xdr_alerts';
+  if(l.includes('defender for endpoint')||l.includes('mde')||(l.includes('edr')&&!l.includes('server')))return'xdr_mde';
+  if(l.includes('defender for office')||l.includes('mdo'))return'xdr_mdo';
+  if(l.includes('defender for identity')||l.includes('mdi'))return'xdr_mdi';
+  if(l.includes('cloud apps')||l.includes('mdca'))return'xdr_mdca';
+  if(l.includes('custom')||l.includes('cef')||l.includes('dcr'))return'cust_app';
+  if(l.includes('legacy siem')||l.includes('log forwarder'))return'cust_siem';
+  if(l.includes('iot')||l.includes('scada'))return'cust_iot';
+  return null;
+}
+function matchLvl(id,lbl){
+  const s=allSrc().find(x=>x.id===id); if(!s)return 0;
+  const l=lbl.toLowerCase();
+  for(let i=0;i<s.lvls.length;i++){if(s.lvls[i].toLowerCase().split(' ')[0]===l.split(' ')[0])return i;}
+  if(l.includes('min')||l.includes('low')||l.includes('error')||l.includes('alert'))return 0;
+  if(l.includes('verb')||l.includes('full')||l.includes('high')||l.includes('all'))return s.lvls.length-1;
+  return Math.min(1,s.lvls.length-1);
+}
+
+// ── Template Download ─────────────────────────────────────────────────────────
+function dlTpl(){
+  const wb=XLSX.utils.book_new();
+  const hdr=['Client','License','Users','Servers','Source','Count','Level','Notes'];
+  const rows=[
+    ['Acme Corp','Business Premium','200','15','Next-Gen Firewall (Palo Alto / Fortinet / CheckPoint)','2','High Traffic',''],
+    ['','','','','Switches & Routers (NetFlow / Syslog)','10','Medium Traffic',''],
+    ['','','','','Windows Servers — Security Events (via Defender for Servers)','10','Common',''],
+    ['','','','','Windows Domain Controllers — Security Events','2','Common',''],
+    ['','','','','Linux Servers — Security Events (via Defender for Servers)','3','Standard Security Events',''],
+    ['','','','','Azure Activity Logs','1','Standard','FREE — excluded from billing'],
+    ['','','','','Exchange Online Audit (OfficeActivity)','200','Audit (free)','FREE'],
+    ['','','','','Entra ID Sign-in Logs (E5 benefit — 5MB/user/day)','200','Standard','Billable unless E5'],
+    ['','','','','Defender XDR Security Alerts & Incidents (SecurityAlert / SecurityIncident)','1','Alerts Only (free)','FREE'],
+    ['','','','','Defender for Endpoint — Raw Advanced Hunting (DeviceEvents etc.)','200','Standard Telemetry',''],
+  ];
+  const ws=XLSX.utils.aoa_to_sheet([hdr,...rows]);
+  ws['!cols']=[16,28,8,8,55,8,22,28].map(w=>({wch:w}));
+  const ref=[['Source (copy exactly)','Unit','Levels','Billing'],
+    ...SECTIONS.flatMap(s=>[['=== '+s.label,'','',''],
+    ...s.sources.map(x=>[x.lbl,x.unit,x.lvls.join(' | '),x.free?'FREE':x.p2Credit?'Analytics (P2 500MB/server credit)':x.e5Free?'Analytics (E5 5MB/user grant)':x.basicElig?'90% Data Lake / 10% Analytics':'Analytics'])])
+  ];
+  const ws2=XLSX.utils.aoa_to_sheet(ref);
+  ws2['!cols']=[55,20,55,30].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws,'Questionnaire');
+  XLSX.utils.book_append_sheet(wb,ws2,'Source Reference');
+  XLSX.writeFile(wb,'Sentinel_Log_Estimator_Template.xlsx');
+}
+
+// ── XLSX Export ───────────────────────────────────────────────────────────────
+function exportXLSX(){
+  const r=window._res; if(!r)return;
+  const {client,rows,p,licLabel}=r;
+  const wb=XLSX.utils.book_new();
+  const f=n=>parseFloat(n.toFixed(2));
+  const sum=[
+    ['Microsoft Sentinel Log Ingestion Estimate — '+client],
+    ['Generated',new Date().toLocaleDateString(),'License',licLabel,'Retention','12 months'],
+    [],
+    ['METRIC','VALUE','NOTES'],
+    ['Raw Billable GB/Day',f(p.totRawBillable),'Excludes always-free sources'],
+    ['Effective GB/Day',f(p.totEff),'After filtering reduction'],
+    ['Data Lake GB/Day',f(p.dlGb),'90% of FW/network sources'],
+    ['P2 Ingestion Credit (GB/Day)',f(p.totP2),'500 MB/server/day — Defender for Servers P2'],
+    ['E5 Data Grant (GB/Day)',f(p.totE5),'5 MB/user/day — M365 E5 benefit'],
+    ['Net Analytics GB/Day (billable)',f(p.anGbNet),'After P2 and E5 credits'],
+    [],
+    ['COST COMPONENT','MONTHLY','12-MONTH TOTAL'],
+    ['Analytics Ingestion',f(p.anCostMo),f(p.anCostMo*12)],
+    ['Data Lake Ingestion',f(p.dlCostMo),f(p.dlCostMo*12)],
+    ['Analytics Retention (mo 4-12)',f(p.anRetCost/12),f(p.anRetCost)],
+    ['Data Lake Retention (mo 4-12)',f(p.dlRetCost/12),f(p.dlRetCost)],
+    p.vpn?['Azure VPN Gateway',INFRA.vpn,INFRA.vpn*12]:null,
+    p.fwd?['Azure Log Forwarder VM',INFRA.fwd,INFRA.fwd*12]:null,
+    ['TOTAL',f(p.totMo),f(p.totYr)],
+  ].filter(Boolean);
+  const ws=XLSX.utils.aoa_to_sheet(sum);
+  ws['!cols']=[{wch:38},{wch:14},{wch:40}];
+  XLSX.utils.book_append_sheet(wb,ws,'Summary');
+  const det=[['Section','Log Source','Level','Raw GB/Day','Eff GB/Day','Tier','P2 Credit GB/Day','E5 Grant GB/Day','Net Monthly Cost']];
+  rows.forEach(r2=>{
+    const sec=SECTIONS.find(s=>s.sources.find(x=>x.lbl===r2.label));
+    const cost=Math.max(0,(r2.effGb*r2.anSplit-r2.p2Applied-r2.e5Applied)*30*p.anR+(r2.effGb*r2.dlSplit)*30*p.dlR);
+    det.push([sec?.label||'',r2.label,r2.level,f(r2.rawGb),f(r2.effGb),
+      r2.basicElig?'90% Data Lake':r2.p2Credit?'Analytics+P2':r2.e5Free?'Analytics+E5':'Analytics',
+      f(r2.p2Applied),f(r2.e5Applied),f(cost)]);
+  });
+  const ws2=XLSX.utils.aoa_to_sheet(det);
+  ws2['!cols']=[28,50,24,12,12,24,16,16,18].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws2,'Source Detail');
+  const th=[['Tier (GB/Day)','Sentinel $/GB','Net Analytics GB/Day','Data Lake GB/Day','Monthly Ingestion','12-Month Total','Recommended']];
+  TIERS.forEach(t=>{
+    const cost=(p.anGbNet*30*t.s)+(p.dlGb*30*p.dlR);
+    const yr12=cost*12+p.anRetCost+p.dlRetCost+p.infraYr;
+    th.push([t.gb,'$'+t.s+'/GB',f(p.anGbNet),f(p.dlGb),f(cost),f(yr12),t.gb===p.bestTier.gb?'YES':'']);
+  });
+  const ws3=XLSX.utils.aoa_to_sheet(th);
+  ws3['!cols']=[14,14,18,16,18,18,12].map(w=>({wch:w}));
+  XLSX.utils.book_append_sheet(wb,ws3,'Tier Comparison');
+  XLSX.writeFile(wb,`Sentinel_Estimate_${client.replace(/\s+/g,'_')}.xlsx`);
+}
+
+function exportCSV(){
+  const r=window._res; if(!r)return;
+  const {client,rows,p}=r;
+  let csv=`Sentinel Estimate — ${client}\nGenerated,${new Date().toLocaleDateString()}\nTotal Monthly,$${p.totMo.toFixed(2)}\nTotal 12-Month,$${p.totYr.toFixed(2)}\n\n`;
+  csv+=`Source,Level,Raw GB/Day,Tier,P2 Credit,E5 Grant,Net Monthly\n`;
+  rows.forEach(r2=>{
+    const cost=Math.max(0,(r2.effGb*r2.anSplit-r2.p2Applied-r2.e5Applied)*30*p.anR+(r2.effGb*r2.dlSplit)*30*p.dlR);
+    csv+=`"${r2.label}","${r2.level}",${r2.rawGb.toFixed(2)},${r2.basicElig?'Data Lake':r2.p2Credit?'Analytics+P2':r2.e5Free?'Analytics+E5':'Analytics'},${r2.p2Applied.toFixed(2)},${r2.e5Applied.toFixed(2)},$${cost.toFixed(2)}\n`;
+  });
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+  a.download=`Sentinel_Estimate_${client.replace(/\s+/g,'_')}.csv`;
+  a.click();
+}
+
+// ── Tier table ────────────────────────────────────────────────────────────────
+function buildTierTable(){
+  const tb=document.querySelector('#tierTbl tbody'); tb.innerHTML='';
+  TIERS.forEach(t=>{
+    const s=((4.30-t.s)/4.30*100).toFixed(0);
+    tb.innerHTML+=`<tr><td>${t.gb.toLocaleString()}</td><td>$${t.s}/GB</td><td style="color:var(--gr)">${s==='0'?'PAYG':'−'+s+'%'}</td></tr>`;
+  });
+}
+
+// ── UI ────────────────────────────────────────────────────────────────────────
+function sw(id){
+  ['upload','manual','results','config'].forEach((x,i)=>{
+    document.getElementById('tp-'+x).classList.toggle('on',x===id);
+    document.querySelectorAll('.tab')[i].classList.toggle('on',x===id);
+  });
+}
+function onDrag(e,v){e.preventDefault();document.getElementById('dz').classList.toggle('drag',v);}
+function onDrop(e){e.preventDefault();onDrag(e,false);handleFile(e.dataTransfer.files[0]);}
+
+// Boot
+buildTable();
+buildTierTable();
+calcInfra();
+</script>
+</body>
+</html>
